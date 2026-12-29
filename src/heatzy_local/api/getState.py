@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from ..products import pilote_soc_c3, pilote_soc_c3_aliases
+from ._state import decode_state, validate_state_options
 
 
 async def getState(device, options: Mapping | None = None) -> dict:
@@ -14,18 +14,5 @@ async def getState(device, options: Mapping | None = None) -> dict:
     """
     if not callable(getattr(device, "read_state", None)):
         raise TypeError("getState requires a connected device")
-    if options is None:
-        options = {}
-    if not isinstance(options, Mapping):
-        raise TypeError("options must be a mapping")
-    use_aliases = options.get("useAliases", False)
-    if not isinstance(use_aliases, bool):
-        raise TypeError("useAliases must be a boolean")
-    device_options = getattr(device, "options", {})
-    if not isinstance(device_options, Mapping):
-        raise TypeError("device options must be a mapping")
-    product_key = device_options.get("productKey")
-    if product_key not in (None, pilote_soc_c3.PRODUCT_KEY):
-        raise ValueError(f"unsupported product key: {product_key!r}")
-    state = pilote_soc_c3.decode_state(await device.read_state())
-    return pilote_soc_c3_aliases.apply_aliases(state) if use_aliases else state
+    use_aliases = validate_state_options(device, options)
+    return decode_state(await device.read_state(), use_aliases)
