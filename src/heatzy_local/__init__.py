@@ -1,5 +1,5 @@
 """Local control of Heatzy devices."""
 
-from .api import discover
+from .api import connect, discover
 
-__all__ = ["discover"]
+__all__ = ["connect", "discover"]
