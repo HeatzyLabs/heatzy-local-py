@@ -1,0 +1,10 @@
+{
+  "source": "heatzy-local-js/lib/discovery.js and lib/device.js",
+  "kind": "request constants from implementation; not device captures",
+  "frames": {
+    "discovery": "0000000303000003",
+    "passcode": "0000000303000006",
+    "read_state": "000000030400009002",
+    "heartbeat": "0000000303000015"
+  }
+}
