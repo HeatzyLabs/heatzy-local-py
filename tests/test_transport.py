@@ -31,6 +31,13 @@ class FramingTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(ProtocolError):
                 FrameParser().feed(raw)
 
+    def test_control_ack_with_flag_one(self):
+        raw = bytes.fromhex("000000031f010094000000010016") + b"abcdefghijklmnopqrstuv"
+        frames = FrameParser().feed(raw)
+        self.assertEqual(len(frames), 1)
+        self.assertEqual((frames[0].flag, frames[0].command), (1, 0x94))
+        self.assertEqual(frames[0].payload[:4], b"\x00\x00\x00\x01")
+
     def test_discovery_reply(self):
         data = bytes.fromhex("00000003680000040016434671704a5453796d434539504c6c703144706268590006483fda87dc4700000020326433643935346439626237343162346131396261313135333130343933326200000000000000026170692e67697a776974732e636f6d3a383000342e302e3800")
         device = parse_discovery(data, "127.0.0.1")

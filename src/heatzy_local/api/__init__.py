@@ -4,5 +4,6 @@ from .discover import discover
 from .connect import connect
 from .getState import getState
 from .subscribe import subscribe
+from .sendCommand import sendCommand
 
-__all__ = ["discover", "connect", "getState", "subscribe"]
+__all__ = ["discover", "connect", "getState", "subscribe", "sendCommand"]

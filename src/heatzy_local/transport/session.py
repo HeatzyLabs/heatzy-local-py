@@ -30,6 +30,8 @@ class GizwitsSession:
         self._reconnect_task = None
         self._pending = {}
         self._request_lock = asyncio.Lock()
+        self._command_lock = asyncio.Lock()
+        self._command_sequence = 0
         self._ready = asyncio.Event()
         self._closed = True
         self._listeners: set[Callable[[Frame], None]] = set()
@@ -109,6 +111,8 @@ class GizwitsSession:
         try:
             while data := await reader.read(4096):
                 for frame in parser.feed(data):
+                    _LOGGER.debug("Received Gizwits frame type 0x%04x (%d bytes)",
+                                  frame.command, len(frame.payload))
                     future = self._pending.get(frame.command)
                     spontaneous = frame.command == 0x91 and frame.payload[:1] == b"\x04"
                     if future and not future.done() and not spontaneous:
@@ -121,8 +125,8 @@ class GizwitsSession:
                                 _LOGGER.exception("Gizwits listener failed")
             if parser.has_pending:
                 raise ProtocolError("connection ended mid-frame")
-        except (OSError, ProtocolError):
-            pass
+        except (OSError, ProtocolError) as error:
+            _LOGGER.debug("Gizwits receive loop stopped: %s", error)
         finally:
             was_ready = self._ready.is_set()
             self._ready.clear()

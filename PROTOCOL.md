@@ -41,6 +41,8 @@ starting with `00` indicates success. A state response `0091` contains a P0
 action byte and product-specific state bytes; action `04` denotes a spontaneous
 report, while the reference fixture for a requested read uses `03`. An extended
 control response `0094` starts with a four-byte big-endian sequence number.
+On the tested Pilote C3, a `0094` response can have flag `01` instead of `00`;
+its remaining contents include a length-prefixed device identifier.
 Some firmware does not send a formal control acknowledgement: receiving an
 unrelated frame does not establish that a requested change was applied.
 

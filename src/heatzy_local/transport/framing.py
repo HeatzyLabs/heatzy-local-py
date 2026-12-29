@@ -14,6 +14,7 @@ class ProtocolError(ValueError):
 class Frame:
     command: int
     payload: bytes
+    flag: int = 0
 
 
 def encode_frame(command: int, payload: bytes = b"") -> bytes:
@@ -63,9 +64,10 @@ class FrameParser:
                 break
             body = bytes(self._buffer[pos + 1:end])
             del self._buffer[:end]
-            if body[0] != 0:
+            command = int.from_bytes(body[1:3], "big")
+            if body[0] != 0 and not (body[0] == 1 and command == 0x94):
                 raise ProtocolError("invalid frame flag")
-            frames.append(Frame(int.from_bytes(body[1:3], "big"), body[3:]))
+            frames.append(Frame(command, body[3:], body[0]))
         return frames
 
     @property
