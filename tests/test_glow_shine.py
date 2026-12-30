@@ -32,6 +32,28 @@ class GlowShineCodecTests(unittest.TestCase):
                              (lock, 2, 1, 10))
             self.assertTrue(codec.is_control_applied(state, {"LOCK_C": bool(lock)}))
 
+    def test_temperature_datapoints_from_capture(self):
+        state = codec.decode_state(frame("lock_report")[8:])
+        self.assertEqual({key: state[key] for key in ("cft_tempL", "cft_tempH", "eco_tempL",
+                                                      "eco_tempH", "cur_tempL", "cur_tempH", "com_temp")},
+                         {"cft_tempL": 200, "cft_tempH": 0, "eco_tempL": 150, "eco_tempH": 0,
+                          "cur_tempL": 140, "cur_tempH": 0, "com_temp": 5})
+
+    def test_captured_temperature_commands_and_calibration(self):
+        self.assertEqual(codec.create_control_request(5, {"cft_tempH": 0, "cft_tempL": 250}),
+                         frame("comfort_25_command"))
+        self.assertEqual(codec.create_control_request(6, {"cft_tempH": 1, "cft_tempL": 170}),
+                         frame("comfort_27_command"))
+        eco = codec.create_control_request(7, {"eco_tempH": 0, "eco_tempL": 115})
+        self.assertEqual(eco[13:26].hex(), "00000000000000000000000030")
+        self.assertEqual(eco[26:31].hex(), "0000007300")
+        compensation = codec.create_control_request(7, {"com_temp": 8})
+        self.assertEqual((compensation[13], compensation[26 + 101]), (0x40, 8))
+        for update in ({"cft_tempH": 2}, {"eco_tempH": 2}, {"com_temp": 256},
+                       {"cft_tempL": -1}, {"cur_tempL": 140}):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                codec.encode_control(update)
+
     def test_program_reports(self):
         cases = (("program_report_extended", 12, [[0, 0, 0] + [170] * 6 + [85] * 3] * 5 + [[85] * 12, [0] * 12]),
                  ("program_report", 8, [[170] * 12] + [[0, 0, 0] + [170] * 6 + [85] * 3] * 4 + [[0] * 12, [170] * 12]))

@@ -27,8 +27,15 @@ _BOOLEAN_OR_INTEGER_FIELDS = frozenset(("on_off", "LOCK_C"))
 
 # State fields: byte offset, number of bytes.
 _STATE_FIELDS = {
+    "cft_tempL": (1, 1),
+    "cft_tempH": (2, 1),
+    "eco_tempL": (3, 1),
+    "eco_tempH": (4, 1),
+    "cur_tempL": (6, 1),
+    "cur_tempH": (7, 1),
     "cur_mode": (99, 1),
     "LOCK_C": (100, 1),
+    "com_temp": (101, 1),
     "derog_mode": (96, 1),
     "derog_time": (102, 1),
 }
@@ -38,7 +45,12 @@ _STATE_FIELDS = {
 _FIELDS = {
     "on_off": (12, 0x01, 0, 0, 1, 1, 0),
     "mode": (12, 0x02, 0, 0, 3, 1, 1),
+    "cft_tempL": (12, 0x04, 1, 0, 255, 1, 0),
+    "cft_tempH": (12, 0x08, 2, 0, 1, 1, 0),
+    "eco_tempL": (12, 0x10, 3, 0, 255, 1, 0),
+    "eco_tempH": (12, 0x20, 4, 0, 1, 1, 0),
     "LOCK_C": (0, 0x20, 100, 0, 1, 1, 0),
+    "com_temp": (0, 0x40, 101, 0, 255, 1, 0),
     "derog_mode": (0, 0x02, 96, 0, 5, 1, 0),
     "derog_time": (0, 0x80, 102, 0, 255, 1, 0),
 }

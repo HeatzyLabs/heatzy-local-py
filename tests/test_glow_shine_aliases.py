@@ -5,6 +5,30 @@ from heatzy_local.products import glow_shine_aliases as aliases
 
 
 class GlowShineAliasTests(unittest.TestCase):
+    def test_temperature_aliases_from_state(self):
+        state = {"cft_tempL": 170, "cft_tempH": 1, "eco_tempL": 150, "eco_tempH": 0,
+                 "cur_tempL": 140, "cur_tempH": 0, "com_temp": 5}
+        self.assertEqual(aliases.apply_aliases(state), {"comfortTemp": 27, "ecoTemp": 15,
+                                                       "currentTemp": 14, "com_temp": 5})
+        self.assertEqual(state["cft_tempL"], 170)
+        for value in ({"cft_tempL": 44}, {"cft_tempL": 255, "cft_tempH": 255},
+                      {"cft_tempL": 200, "cft_tempH": 0, "comfortTemp": 23},
+                      {"eco_tempL": True, "eco_tempH": 0}):
+            self.assertEqual(aliases.apply_aliases(value), value)
+
+    def test_temperature_command_aliases(self):
+        for value, expected in ((25, (250, 0)), (25.5, (255, 0)),
+                                (25.6, (156, 1)), (27, (170, 1)), (30, (200, 1))):
+            self.assertEqual(aliases.expand_aliases({"comfortTemp": value}),
+                             {"cft_tempL": expected[0], "cft_tempH": expected[1]})
+        self.assertEqual(aliases.expand_aliases({"comfortTemp": 25, "ecoTemp": 11.5}),
+                         {"cft_tempL": 250, "cft_tempH": 0, "eco_tempL": 115, "eco_tempH": 0})
+        for command in ({"currentTemp": 20}, {"comfortTemp": 30.1}, {"comfortTemp": 25.55},
+                        {"ecoTemp": 9.9}, {"comfortTemp": 27, "cft_tempL": 200},
+                        {"ecoTemp": 11.5, "eco_tempH": 1}):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                aliases.expand_aliases(command)
+
     def test_read_program_and_vacation_modes(self):
         for value, program, derogation in ((0, False, "none"), (1, True, "none"), (2, False, "vacation")):
             state = {"LOCK_C": 1, "derog_mode": value, "derog_time": 10}
