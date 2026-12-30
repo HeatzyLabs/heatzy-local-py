@@ -9,12 +9,40 @@ PRODUCT_KEY = "46409c7f29d4411c85a3a46e5ee3703e"
 ELEC_PRO_PRODUCT_KEY = "9dacde7ef459421eaf8dc4bea9385634"
 SUPPORTED_PRODUCT_KEYS = frozenset((PRODUCT_KEY, ELEC_PRO_PRODUCT_KEY))
 MODES = ("cft", "eco", "fro", "stop", "cft1", "cft2")
-_FIELDS = {
-    "derog_mode": (85, 0, 2), "derog_time": (86, 0, 255),
-    "lock_switch": (87, None, None), "time_week": (88, 1, 7),
-    "time_hour": (89, 0, 47), "timer_switch": (91, None, None),
-}
+_STATE_BYTES = 96
+_CONTROL_VALUE_BYTES = 96
+_CONTROL_MASK_BYTES = 12
+_MODE_STATE_BYTE = 0
+_MODE_STATE_MASK = 0x07
+_PROGRAM_DAYS = 7
+_PROGRAM_BLOCKS_PER_DAY = 12
+_PROGRAM_FIRST_ID = 1
+_PROGRAM_MASK_BIT_OFFSET = 0
+_PROGRAM_VALUE_MIN = 0
+_PROGRAM_VALUE_MAX = 255
 _PROGRAM = re.compile(r"p([0-9]+)_data([0-9]+)\Z")
+
+# State fields: byte offset, number of bytes.
+_STATE_FIELDS = {
+    "derog_mode": (85, 1),
+    "derog_time": (86, 1),
+    "lock_switch": (87, 1),
+    "time_week": (88, 1),
+    "time_hour": (89, 1),
+    "timer_switch": (91, 1),
+}
+
+# Control fields: mask byte, mask bit, value byte, minimum, maximum, width, shift.
+# A None minimum denotes a boolean; mode is validated against MODES.
+_FIELDS = {
+    "mode": (11, 0x01, 0, 0, 5, 1, 0),
+    "derog_mode": (1, 0x20, 85, 0, 2, 1, 0),
+    "derog_time": (1, 0x40, 86, 0, 255, 1, 0),
+    "lock_switch": (1, 0x80, 87, None, None, 1, 0),
+    "time_week": (0, 0x01, 88, 1, 7, 1, 0),
+    "time_hour": (0, 0x02, 89, 0, 47, 1, 0),
+    "timer_switch": (0, 0x08, 91, None, None, 1, 0),
+}
 
 
 def _integer(value):
@@ -25,16 +53,17 @@ def decode_state(payload: bytes) -> dict:
     """Decode 96 state bytes, optionally preceded by a P0 action byte."""
     if not isinstance(payload, (bytes, bytearray)):
         raise TypeError("state payload must be bytes")
-    if len(payload) == 97:
+    if len(payload) == _STATE_BYTES + 1:
         payload = payload[1:]
-    if len(payload) != 96:
+    if len(payload) != _STATE_BYTES:
         raise ValueError("state payload must contain 96 state bytes")
-    mode = payload[0] & 7
+    mode = payload[_MODE_STATE_BYTE] & _MODE_STATE_MASK
     state = {"mode": MODES[mode] if mode < len(MODES) else None}
-    for day in range(1, 8):
-        for block in range(1, 13):
-            state[f"p{day}_data{block}"] = payload[1 + (day - 1) * 12 + block - 1]
-    state.update({name: payload[info[0]] for name, info in _FIELDS.items()})
+    for day in range(1, _PROGRAM_DAYS + 1):
+        for block in range(1, _PROGRAM_BLOCKS_PER_DAY + 1):
+            state[f"p{day}_data{block}"] = payload[_PROGRAM_FIRST_ID + (day - 1) * _PROGRAM_BLOCKS_PER_DAY + block - 1]
+    state.update({name: int.from_bytes(payload[index:index + width], "big")
+                  for name, (index, width) in _STATE_FIELDS.items()})
     return state
 
 
@@ -42,34 +71,34 @@ def encode_control(update: Mapping) -> bytes:
     """Encode a partial datapoint update as action, mask and 96 values."""
     if not isinstance(update, Mapping) or not update:
         raise ValueError("a non-empty control mapping is required")
-    flags, values = bytearray(12), bytearray(96)
+    flags, values = bytearray(_CONTROL_MASK_BYTES), bytearray(_CONTROL_VALUE_BYTES)
     for field, value in update.items():
+        attribute = _FIELDS.get(field)
+        match = _PROGRAM.fullmatch(field) if isinstance(field, str) else None
+        if attribute is None and match:
+            day, block = map(int, match.groups())
+            if 1 <= day <= _PROGRAM_DAYS and 1 <= block <= _PROGRAM_BLOCKS_PER_DAY:
+                index = _PROGRAM_FIRST_ID + (day - 1) * _PROGRAM_BLOCKS_PER_DAY + block - 1
+                bit = index + _PROGRAM_MASK_BIT_OFFSET
+                attribute = (_CONTROL_MASK_BYTES - 1 - bit // 8, 1 << (bit % 8),
+                             index, _PROGRAM_VALUE_MIN, _PROGRAM_VALUE_MAX, 1, 0)
+        if attribute is None:
+            raise ValueError(f"unsupported control field: {field}")
+        flag_byte, flag_mask, index, minimum, maximum, width, shift = attribute
         if field == "mode":
             if not isinstance(value, str) or value not in MODES:
                 raise ValueError(f"unsupported mode: {value!r}")
-            index, encoded = 0, MODES.index(value)
-        elif isinstance(field, str) and (match := _PROGRAM.fullmatch(field)):
-            day, block = map(int, match.groups())
-            if not (1 <= day <= 7 and 1 <= block <= 12):
-                raise ValueError(f"unsupported control field: {field}")
-            index = 1 + (day - 1) * 12 + block - 1
-            if not _integer(value) or not 0 <= value <= 255:
-                raise ValueError(f"{field} must be an integer from 0 to 255")
-            encoded = value
-        elif field in _FIELDS:
-            index, minimum, maximum = _FIELDS[field]
-            if minimum is None:
-                if not isinstance(value, bool):
-                    raise ValueError(f"{field} must be a boolean")
-                encoded = int(value)
-            else:
-                if not _integer(value) or not minimum <= value <= maximum:
-                    raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
-                encoded = value
+            encoded = MODES.index(value)
+        elif minimum is None:
+            if not isinstance(value, bool):
+                raise ValueError(f"{field} must be a boolean")
+            encoded = int(value)
         else:
-            raise ValueError(f"unsupported control field: {field}")
-        flags[11 - index // 8] |= 1 << (index % 8)
-        values[index] = encoded
+            if not _integer(value) or not minimum <= value <= maximum:
+                raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
+            encoded = value
+        flags[flag_byte] |= flag_mask
+        values[index:index + width] = (encoded << shift).to_bytes(width, "big")
     return b"\x01" + flags + values
 
 
