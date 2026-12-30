@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from heatzy_local.transport.framing import encode_frame
 
 PRODUCT_KEY = "46409c7f29d4411c85a3a46e5ee3703e"
+ELEC_PRO_PRODUCT_KEY = "9dacde7ef459421eaf8dc4bea9385634"
+SUPPORTED_PRODUCT_KEYS = frozenset((PRODUCT_KEY, ELEC_PRO_PRODUCT_KEY))
 MODES = ("cft", "eco", "fro", "stop", "cft1", "cft2")
 _FIELDS = {
     "derog_mode": (85, 0, 2), "derog_time": (86, 0, 255),

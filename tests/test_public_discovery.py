@@ -34,3 +34,10 @@ class DiscoverTests(unittest.IsolatedAsyncioTestCase):
             await discover({"broadcastAddresses": "255.255.255.255"})
         with self.assertRaises(TypeError):
             await discover([])
+
+    async def test_elec_pro_is_recognized_as_supported(self):
+        key = "9dacde7ef459421eaf8dc4bea9385634"
+        device = DiscoveredDevice("192.0.2.1", "id", "", "", key, "", "", b"")
+        with patch("heatzy_local.transport.discovery.discover", new_callable=AsyncMock, return_value=[device]):
+            result = await discover()
+        self.assertEqual(result[0]["product"], {"key": key, "name": "Elec'Pro", "status": "supported"})

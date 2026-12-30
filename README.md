@@ -21,13 +21,14 @@ configure Wi-Fi and does not provide remote access outside the local network.
 
 ## Compatibility
 
-Only a product marked **Compatible** below has a dedicated codec and commands
-validated on a real device.
+Products marked **Compatible** have a supported codec. Real-device validation
+is indicated separately; Elec'Pro shares the Pilote C3 codec and has not yet
+been validated on a real device with this Python port.
 
 | Device                                    | Product key                        | Status                  |
 | ----------------------------------------- | ---------------------------------- | ----------------------- |
 | Pilote (4th generation / `Pilote_Soc_C3`) | `46409c7f29d4411c85a3a46e5ee3703e` | **Compatible** _tested_ |
-| Elec'Pro (BLE)                            | `9dacde7ef459421eaf8dc4bea9385634` | **To be added**         |
+| Elec'Pro (BLE)                            | `9dacde7ef459421eaf8dc4bea9385634` | **Compatible**          |
 | Pilote Pro                                | `a77a929fcf0d4631bc4f669080376891` | **To be added**         |
 | Glow (BLE)                                | `cffa0df68a52449085c5d1e72c2f6bb0` | **To be added**         |
 | Shine                                     | `2884feb88e0b4f30b75ea5572276a102` | **To be added**         |

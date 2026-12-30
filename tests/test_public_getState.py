@@ -33,6 +33,11 @@ class GetStateTests(unittest.IsolatedAsyncioTestCase):
         self.device.options = {}
         self.assertEqual((await getState(self.device))["mode"], "fro")
 
+    async def test_elec_pro_uses_pilote_codec_and_aliases(self):
+        self.device.options = {"productKey": "9dacde7ef459421eaf8dc4bea9385634"}
+        state = await getState(self.device, {"useAliases": True})
+        self.assertEqual((state["mode"], state["localTime"]), ("fro", "18:30"))
+
     async def test_invalid_options_and_unsupported_product_do_not_read(self):
         for options in ([], {"useAliases": 1}, {"useAliases": "true"}):
             with self.subTest(options=options), self.assertRaises(TypeError):

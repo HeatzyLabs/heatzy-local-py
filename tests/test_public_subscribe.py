@@ -54,6 +54,15 @@ class SubscribeTests(unittest.IsolatedAsyncioTestCase):
         stop_raw()
         stop_alias()
 
+    async def test_elec_pro_subscription(self):
+        self.device.options["productKey"] = "9dacde7ef459421eaf8dc4bea9385634"
+        states = []
+        unsubscribe = subscribe(self.device, states.append, {"useAliases": True})
+        self.reader.feed_data(REPORT)
+        await asyncio.sleep(0.01)
+        self.assertEqual(states[0]["localTime"], "18:30")
+        unsubscribe()
+
     async def test_invalid_options_and_product(self):
         for options in ([], {"useAliases": 1}):
             with self.assertRaises(TypeError):

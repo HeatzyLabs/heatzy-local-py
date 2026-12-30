@@ -74,6 +74,11 @@ class SendCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(frame.payload[4 + 1:4 + 13].hex(), "008000000000000000000001")
         self.assertEqual(self.device.read_count, 1)
 
+    async def test_elec_pro_command_uses_pilote_codec(self):
+        self.device.options["productKey"] = "9dacde7ef459421eaf8dc4bea9385634"
+        self.assertTrue(await sendCommand(self.device, {"mode": "fro"}, {"responseTimeout": 0}))
+        self.assertEqual(self.device.sent[0].hex(), FIXTURE["frames"]["frostControlRequest"])
+
     async def test_read_or_send_failure_and_cleanup(self):
         self.device.read_result = ConnectionError("disconnected")
         with self.assertLogs("heatzy_local.api.sendCommand", level="WARNING"):

@@ -17,7 +17,7 @@ def validate_state_options(device, options):
     if not isinstance(device_options, Mapping):
         raise TypeError("device options must be a mapping")
     product_key = device_options.get("productKey")
-    if product_key not in (None, pilote_soc_c3.PRODUCT_KEY):
+    if product_key is not None and product_key not in pilote_soc_c3.SUPPORTED_PRODUCT_KEYS:
         raise ValueError(f"unsupported product key: {product_key!r}")
     return use_aliases
 
