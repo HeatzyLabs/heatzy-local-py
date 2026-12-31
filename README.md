@@ -35,15 +35,17 @@ been validated on a real device with this Python port.
 
 ## Install
 
-The package requires Python 3.10 or newer. From a local checkout, run:
+The [PyPI package](https://pypi.org/project/heatzy-local/) requires Python 3.10
+or newer. Install the latest pre-release with:
 
 ```bash
-python -m pip install .
+python -m pip install --pre heatzy-local
 ```
 
-> [!NOTE] The package is not yet published on PyPI.
-
 ## API
+
+The commands below use the example scripts from a local checkout of the
+repository. Replace the example IP address with your device's IP address.
 
 ### Discover devices
 
